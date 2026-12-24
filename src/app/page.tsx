@@ -301,7 +301,9 @@ export default function Home() {
       let offset = 0;
       let total = Infinity;
       while (offset < total) {
-        const url = new URL(STAFF_API, window.location.origin);
+        const path = window.location.pathname.replace(/\/+$/, '');
+        const basePath = path === '/dailyduty' || path.startsWith('/dailyduty/') ? '/dailyduty' : '';
+        const url = new URL(`${basePath}${STAFF_API}`, window.location.origin);
         url.searchParams.set('staff_type', 'support');
         url.searchParams.set('limit', '200');
         url.searchParams.set('offset', String(offset));
