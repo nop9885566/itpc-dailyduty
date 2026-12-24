@@ -1,7 +1,5 @@
 import type { NextConfig } from 'next';
 
-const nextConfig: NextConfig = process.env.VERCEL
-  ? {}
-  : { basePath: '/dailyduty' };
+const nextConfig: NextConfig = {};
 
 export default nextConfig;

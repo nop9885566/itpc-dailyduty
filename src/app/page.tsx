@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
 
 const API_ORIGIN = 'https://itpc-smart.edu.cmu.ac.th';
-const STAFF_API = '/dailyduty/api/staff';
+const STAFF_API = '/api/staff';
 const STORAGE_KEY = 'dailyduty-v1';
 const MONTHS_TH = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
 const MONTHS_SHORT_TH = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
@@ -301,9 +301,7 @@ export default function Home() {
       let offset = 0;
       let total = Infinity;
       while (offset < total) {
-        const path = window.location.pathname.replace(/\/+$/, '');
-        const basePath = path === '/dailyduty' || path.startsWith('/dailyduty/') ? '/dailyduty' : '';
-        const url = new URL(`${basePath}${STAFF_API}`, window.location.origin);
+        const url = new URL(STAFF_API, window.location.origin);
         url.searchParams.set('staff_type', 'support');
         url.searchParams.set('limit', '200');
         url.searchParams.set('offset', String(offset));
