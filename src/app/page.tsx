@@ -342,7 +342,16 @@ export default function Home() {
           staffType: teacher.staff_type?.trim().toLowerCase() || undefined
         }] : [];
       });
-      const uniqueStaffById = new Map(validStaff.map((person) => [person.id, person]));
+      const uniqueStaffById = new Map<string, (typeof validStaff)[number]>();
+      for (const person of validStaff) {
+        const existing = uniqueStaffById.get(person.id);
+        uniqueStaffById.set(person.id, {
+          ...existing,
+          ...person,
+          email: person.email ?? existing?.email,
+          staffType: person.staffType ?? existing?.staffType
+        });
+      }
       const normalized = [...uniqueStaffById.values()];
       const duplicateCount = validStaff.length - normalized.length;
       const skippedCount = incoming.length - validStaff.length;
@@ -424,7 +433,11 @@ export default function Home() {
     }
 
     downloadCsv(`รายชื่อ${label}.csv`, [['ชื่อ', 'อีเมล'], ...people.map((person) => [person.name, person.email || ''])]);
-    setNotice({ message: `ส่งออกรายชื่อ${label} ${people.length} คนเป็น CSV แล้ว`, isError: false });
+    const missingEmailCount = people.filter((person) => !person.email).length;
+    setNotice({
+      message: `ส่งออกรายชื่อ${label} ${people.length} คนเป็น CSV แล้ว${missingEmailCount ? ` · ไม่มีอีเมล ${missingEmailCount} คน` : ''}`,
+      isError: false
+    });
   }
 
   function copyMonth() {
