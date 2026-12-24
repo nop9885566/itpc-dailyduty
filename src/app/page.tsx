@@ -303,7 +303,6 @@ export default function Home() {
       let total = Infinity;
       while (offset < total) {
         const url = new URL(STAFF_API, window.location.origin);
-        url.searchParams.set('staff_type', 'support');
         url.searchParams.set('limit', '200');
         url.searchParams.set('offset', String(offset));
         const response = await fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
@@ -314,26 +313,32 @@ export default function Home() {
         const page = await response.json() as StaffApiPage;
         if (!Array.isArray(page.items)) throw new Error('รูปแบบข้อมูลจาก API ไม่ตรงตามเอกสาร');
         incoming.push(...page.items);
-        total = Number(page.total) || 0;
+        total = Number(page.total);
+        if (!Number.isFinite(total) || total < 0) throw new Error('จำนวนรายชื่อจาก API ไม่ถูกต้อง');
         offset += page.items.length;
         if (!page.items.length) break;
       }
+      const normalized = incoming.flatMap((teacher) => {
+        const id = String(teacher.id || '');
+        const name = [teacher.prefix, teacher.first_name_th, teacher.last_name_th].filter(Boolean).join(' ').trim();
+        return id && name ? [{ id, name }] : [];
+      });
       setData((previous) => {
         const byId = new Map(previous.staff.map((person) => [person.id, person]));
-        for (const teacher of incoming) {
-          const name = [teacher.prefix, teacher.first_name_th, teacher.last_name_th].filter(Boolean).join(' ').trim();
-          if (!teacher.id || !name) continue;
-          const existing = byId.get(String(teacher.id));
-          byId.set(String(teacher.id), {
-            id: String(teacher.id),
-            name,
+        for (const teacher of normalized) {
+          const existing = byId.get(teacher.id);
+          byId.set(teacher.id, {
+            id: teacher.id,
+            name: teacher.name,
             source: 'api',
             leaves: existing?.leaves || {}
           });
         }
         return { ...previous, staff: [...byId.values()] };
       });
-      setNotice({ message: `โหลดรายชื่อจาก ITPC ${incoming.length} รายการ`, isError: false });
+      setNotice(normalized.length
+        ? { message: `โหลดรายชื่อจาก ITPC ${normalized.length} รายการ`, isError: false }
+        : { message: total ? `API รายงานว่ามี ${total} รายชื่อ แต่ไม่พบข้อมูลชื่อที่นำเข้าได้` : 'ITPC API ตอบกลับมาแต่ไม่พบรายชื่อบุคลากร', isError: true });
     } catch (error) {
       console.error('Could not load staff from ITPC Central API.', error);
       setNotice({ message: error instanceof Error ? error.message : 'เชื่อมต่อ ITPC Central API ไม่สำเร็จ', isError: true });

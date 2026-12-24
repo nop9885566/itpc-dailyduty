@@ -24,7 +24,7 @@ Production deploy ที่ Vercel root: `https://itpc-dailyduty.vercel.app/`
 
 ## การเชื่อมต่อ ITPC
 
-แอปทำตาม flow ใน `itpc-local-test2`: `proxy.ts` ตรวจ cookie `itpc_token`, `POST /dailyduty/auth` ตรวจ Bearer token กับ `/v1/me` แล้วเก็บ token ใน HttpOnly cookie และ `/api/staff` เรียก `GET /v1/teachers?staff_type=support` ฝั่งเซิร์ฟเวอร์
+แอปทำตาม flow ใน `itpc-local-test2`: `proxy.ts` ตรวจ cookie `itpc_token`, `POST /auth` ตรวจ Bearer token กับ `/v1/me` แล้วเก็บ token ใน HttpOnly cookie และ `/api/staff` เรียก `GET /v1/teachers` ฝั่งเซิร์ฟเวอร์
 
 ล็อกอินกลางใช้ `next=local.dailyduty` และแอปให้บริการที่ root `/` ตรวจให้ระบบกลางชี้ `local.dailyduty` มายัง Vercel URL หลัง deploy แล้ว ระบบจัดตารางไม่ส่งข้อมูลตารางหรือวันลากลับไปยัง API กลาง
 "# itpc-dailyduty" 

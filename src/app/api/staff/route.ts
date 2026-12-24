@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
   const offset = Number.isInteger(requestedOffset) ? Math.max(0, requestedOffset) : 0;
 
   try {
-    const staff = await api<StaffApiPage>(`/teachers?staff_type=support&limit=${limit}&offset=${offset}`);
+    const staff = await api<StaffApiPage>(`/staff?limit=${limit}&offset=${offset}`);
     return NextResponse.json(staff);
   } catch (error) {
     if (error instanceof CentralApiError) {
