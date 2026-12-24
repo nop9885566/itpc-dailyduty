@@ -7,6 +7,8 @@ type StaffApiPage = {
     prefix?: string | null;
     first_name_th?: string | null;
     last_name_th?: string | null;
+    email?: string | null;
+    staff_type?: string | null;
   }>;
   total: number;
   limit: number;

@@ -18,6 +18,8 @@ const WEEKEND_DUTY = { id: 'holiday', label: 'เวรประจำวัน�
 type Person = {
   id: string;
   name: string;
+  email?: string;
+  staffType?: string;
   source: 'api' | 'manual';
   leaves: Record<string, string[]>;
 };
@@ -50,6 +52,8 @@ type StaffApiPage = {
     prefix?: string | null;
     first_name_th?: string | null;
     last_name_th?: string | null;
+    email?: string | null;
+    staff_type?: string | null;
   }>;
   total: number;
 };
@@ -59,6 +63,16 @@ type Notice = { message: string; isError: boolean } | null;
 function currentMonth() {
   const now = new Date();
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function downloadCsv(filename: string, rows: string[][]) {
+  const csv = `\uFEFF${rows.map((row) => row.map((value) => `"${value.replace(/"/g, '""')}"`).join(',')).join('\r\n')}`;
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
 function monthParts(monthString: string) {
@@ -288,7 +302,7 @@ export default function Home() {
     const id = typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
     setData((previous) => ({
       ...previous,
-      staff: [...previous.staff, { id: `manual-${id}`, name, source: 'manual', leaves: {} }]
+      staff: [...previous.staff, { id: `manual-${id}`, name, staffType: 'support', source: 'manual', leaves: {} }]
     }));
     setStaffNameInput('');
     setNotice({ message: 'เพิ่มรายชื่อบุคลากรแล้ว', isError: false });
@@ -321,7 +335,12 @@ export default function Home() {
       const validStaff = incoming.flatMap((teacher) => {
         const id = String(teacher.id || '');
         const name = [teacher.prefix, teacher.first_name_th, teacher.last_name_th].filter(Boolean).join(' ').trim();
-        return id && name ? [{ id, name }] : [];
+        return id && name ? [{
+          id,
+          name,
+          email: teacher.email?.trim() || undefined,
+          staffType: teacher.staff_type?.trim().toLowerCase() || undefined
+        }] : [];
       });
       const uniqueStaffById = new Map(validStaff.map((person) => [person.id, person]));
       const normalized = [...uniqueStaffById.values()];
@@ -334,6 +353,8 @@ export default function Home() {
           byId.set(person.id, {
             id: person.id,
             name: person.name,
+            email: person.email ?? existing?.email,
+            staffType: person.staffType ?? existing?.staffType,
             source: 'api',
             leaves: existing?.leaves || {}
           });
@@ -388,14 +409,22 @@ export default function Home() {
         day.isWeekend ? staffById.get(day.assignments[WEEKEND_DUTY.id] || '')?.name || '' : ''
       ]);
     }
-    const csv = `\uFEFF${rows.map((row) => row.map((value) => `"${value.replace(/"/g, '""')}"`).join(',')).join('\r\n')}`;
-    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `ตารางเวร-${activeMonth}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
+    downloadCsv(`ตารางเวร-${activeMonth}.csv`, rows);
     setNotice({ message: 'ส่งออกตารางเวรเป็นไฟล์ CSV แล้ว', isError: false });
+  }
+
+  function exportStaffListCsv(type: 'support' | 'teacher') {
+    const people = data.staff
+      .filter((person) => type === 'teacher' ? person.staffType === 'teacher' : person.staffType !== 'teacher')
+      .sort((left, right) => left.name.localeCompare(right.name, 'th'));
+    const label = type === 'teacher' ? 'ครู' : 'บุคลากร';
+    if (!people.length) {
+      setNotice({ message: `ไม่พบรายชื่อ${label}สำหรับส่งออก`, isError: true });
+      return;
+    }
+
+    downloadCsv(`รายชื่อ${label}.csv`, [['ชื่อ', 'อีเมล'], ...people.map((person) => [person.name, person.email || ''])]);
+    setNotice({ message: `ส่งออกรายชื่อ${label} ${people.length} คนเป็น CSV แล้ว`, isError: false });
   }
 
   function copyMonth() {
@@ -479,7 +508,14 @@ export default function Home() {
           </section>}
 
           {activeTab === 'staff' && <section className="tab-panel">
-            <div className="panel-heading staff-heading"><div><h2>บุคลากรและวันลา</h2><p>จัดเวรให้รายชื่อที่โหลดจาก API หรือเพิ่มรายชื่อเอง</p></div><button className="button button-secondary" type="button" onClick={loadStaff} disabled={loadingStaff}>{loadingStaff ? 'กำลังเชื่อมต่อ…' : '↻ โหลดรายชื่อจาก ITPC'}</button></div>
+            <div className="panel-heading staff-heading">
+              <div><h2>บุคลากรและวันลา</h2><p>จัดเวรให้รายชื่อที่โหลดจาก API หรือเพิ่มรายชื่อเอง</p></div>
+              <div className="staff-actions">
+                <button className="button button-secondary" type="button" onClick={loadStaff} disabled={loadingStaff}>{loadingStaff ? 'กำลังเชื่อมต่อ…' : '↻ โหลดรายชื่อจาก ITPC'}</button>
+                <button className="button button-secondary" type="button" onClick={() => exportStaffListCsv('support')}>ส่งออกรายชื่อบุคลากร CSV</button>
+                <button className="button button-secondary" type="button" onClick={() => exportStaffListCsv('teacher')}>ส่งออกรายชื่อครู CSV</button>
+              </div>
+            </div>
             <form className="add-staff-form" onSubmit={addStaff}><label className="field"><span>ชื่อบุคลากร</span><input value={staffNameInput} onChange={(event) => setStaffNameInput(event.target.value)} maxLength={100} placeholder="ชื่อ - นามสกุล" required /></label><button className="button button-primary" type="submit">+ เพิ่มรายชื่อ</button></form>
             <div className="table-wrap">{data.staff.length > 0 ? <table className="duty-table staff-table"><thead><tr><th>บุคลากร</th><th>วันที่ลาในเดือนนี้</th><th>ที่มา</th></tr></thead><tbody>{data.staff.map(renderStaff)}</tbody></table> : <div className="empty-state compact"><h3>ยังไม่มีรายชื่อ</h3><p>โหลดจากระบบกลางหรือเพิ่มรายชื่อด้วยตนเอง</p></div>}</div>
             <p className="table-footnote">ใส่วันที่ลาเป็นเลขวันที่ คั่นด้วยจุลภาค เช่น 3, 12, 25 · วันลามีผลเฉพาะเดือนที่เลือก</p>
