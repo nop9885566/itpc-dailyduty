@@ -415,7 +415,7 @@ export default function Home() {
 
   function exportStaffListCsv(type: 'support' | 'teacher') {
     const people = data.staff
-      .filter((person) => type === 'teacher' ? person.staffType === 'teacher' : person.staffType !== 'teacher')
+      .filter((person) => person.staffType === type)
       .sort((left, right) => left.name.localeCompare(right.name, 'th'));
     const label = type === 'teacher' ? 'ครู' : 'บุคลากร';
     if (!people.length) {
