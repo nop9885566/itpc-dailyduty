@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
 
 const API_ORIGIN = 'https://itpc-smart.edu.cmu.ac.th';
 const STAFF_API = '/api/staff';
@@ -151,6 +151,7 @@ export default function Home() {
   const [hydrated, setHydrated] = useState(false);
   const [loadingStaff, setLoadingStaff] = useState(false);
   const [staffNameInput, setStaffNameInput] = useState('');
+  const staffLoadStarted = useRef(false);
 
   useEffect(() => {
     setData(readSavedState());
@@ -293,9 +294,9 @@ export default function Home() {
     setNotice({ message: 'เพิ่มรายชื่อบุคลากรแล้ว', isError: false });
   }
 
-  async function loadStaff() {
+  const loadStaff = useCallback(async () => {
     setLoadingStaff(true);
-    setNotice(null);
+    setNotice({ message: 'กำลังโหลดรายชื่อบุคลากรจาก ITPC…', isError: false });
     try {
       const incoming: StaffApiPage['items'] = [];
       let offset = 0;
@@ -339,7 +340,13 @@ export default function Home() {
     } finally {
       setLoadingStaff(false);
     }
-  }
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated || staffLoadStarted.current) return;
+    staffLoadStarted.current = true;
+    void loadStaff();
+  }, [hydrated, loadStaff]);
 
   async function copyText(text: string, message: string) {
     try {
