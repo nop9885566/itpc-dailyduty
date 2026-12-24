@@ -318,18 +318,22 @@ export default function Home() {
         offset += page.items.length;
         if (!page.items.length) break;
       }
-      const normalized = incoming.flatMap((teacher) => {
+      const validStaff = incoming.flatMap((teacher) => {
         const id = String(teacher.id || '');
         const name = [teacher.prefix, teacher.first_name_th, teacher.last_name_th].filter(Boolean).join(' ').trim();
         return id && name ? [{ id, name }] : [];
       });
+      const uniqueStaffById = new Map(validStaff.map((person) => [person.id, person]));
+      const normalized = [...uniqueStaffById.values()];
+      const duplicateCount = validStaff.length - normalized.length;
+      const skippedCount = incoming.length - validStaff.length;
       setData((previous) => {
         const byId = new Map(previous.staff.map((person) => [person.id, person]));
-        for (const teacher of normalized) {
-          const existing = byId.get(teacher.id);
-          byId.set(teacher.id, {
-            id: teacher.id,
-            name: teacher.name,
+        for (const person of normalized) {
+          const existing = byId.get(person.id);
+          byId.set(person.id, {
+            id: person.id,
+            name: person.name,
             source: 'api',
             leaves: existing?.leaves || {}
           });
@@ -337,8 +341,11 @@ export default function Home() {
         return { ...previous, staff: [...byId.values()] };
       });
       setNotice(normalized.length
-        ? { message: `โหลดรายชื่อจาก ITPC ${normalized.length} รายการ`, isError: false }
-        : { message: total ? `API รายงานว่ามี ${total} รายชื่อ แต่ไม่พบข้อมูลชื่อที่นำเข้าได้` : 'ITPC API ตอบกลับมาแต่ไม่พบรายชื่อบุคลากร', isError: true });
+        ? {
+            message: `โหลดบุคลากร ${normalized.length} คนจาก API ${total} รายการ${duplicateCount ? ` (รหัสซ้ำ ${duplicateCount} รายการนับเป็นคนเดียว)` : ''}${skippedCount ? ` · ข้าม ${skippedCount} รายการที่ไม่มีรหัสหรือชื่อ` : ''}`,
+            isError: false
+          }
+        : { message: total ? `API รายงาน ${total} รายการ แต่ไม่พบข้อมูลที่มีทั้งรหัสและชื่อให้จัดเวร` : 'ITPC API ตอบกลับมาแต่ไม่พบรายชื่อบุคลากร', isError: true });
     } catch (error) {
       console.error('Could not load staff from ITPC Central API.', error);
       setNotice({ message: error instanceof Error ? error.message : 'เชื่อมต่อ ITPC Central API ไม่สำเร็จ', isError: true });
