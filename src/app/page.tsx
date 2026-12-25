@@ -59,6 +59,32 @@ type StaffApiPage = {
 };
 
 type Notice = { message: string; isError: boolean } | null;
+type IconName = 'calendar' | 'check' | 'circle' | 'users' | 'lock' | 'unlock' | 'copy' | 'refresh' | 'sparkles' | 'clock' | 'database' | 'external' | 'download' | 'plus';
+
+function Icon({ name }: { name: IconName }) {
+  const paths: Record<IconName, ReactNode> = {
+    calendar: <><rect x="3.5" y="5" width="17" height="16" rx="2" /><path d="M16 3v4M8 3v4M3.5 10h17" /></>,
+    check: <path d="m5 12 4 4L19 6" />,
+    circle: <circle cx="12" cy="12" r="8" />,
+    users: <><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="10" cy="7" r="4" /><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></>,
+    lock: <><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3" /></>,
+    unlock: <><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 7.5-2M12 14v3" /></>,
+    copy: <><rect x="8" y="8" width="12" height="13" rx="2" /><path d="M16 8V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h2" /></>,
+    refresh: <><path d="M20 7v5h-5M4 17v-5h5" /><path d="M5.5 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.5-3" /></>,
+    sparkles: <><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z" /><path d="m19 14 .9 2.1L22 17l-2.1.9L19 20l-.9-2.1L16 17l2.1-.9L19 14ZM5 3l.7 1.3L7 5l-1.3.7L5 7l-.7-1.3L3 5l1.3-.7L5 3Z" /></>,
+    clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
+    database: <><ellipse cx="12" cy="5" rx="8" ry="3" /><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" /></>,
+    external: <><path d="M14 3h7v7M10 14 21 3" /><path d="M19 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h6" /></>,
+    download: <><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" /></>,
+    plus: <path d="M12 5v14M5 12h14" />
+  };
+
+  return <svg className="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>;
+}
+
+function LoadingState({ message }: { message: string }) {
+  return <div className="loading-state" role="status"><span className="loading-spinner" aria-hidden="true" />{message}</div>;
+}
 
 function currentMonth() {
   const now = new Date();
@@ -151,7 +177,7 @@ function renderDutyCell(
           aria-label={`${locked ? 'ปลดล็อก' : 'ล็อก'} ${duty.label} วันที่ ${day.day}`}
           title={locked ? 'ปลดล็อก' : 'ล็อกเวรนี้'}
           onClick={() => onLock(day, duty.id)}
-        >{locked ? '🔒' : '🔓'}</button>
+        ><Icon name={locked ? 'lock' : 'unlock'} /></button>
       </div>
     </td>
   );
@@ -333,7 +359,7 @@ export default function Home() {
         if (response.status === 401 || response.status === 403) {
           throw new Error('เซสชันล็อกอินหมดอายุหรือไม่มีสิทธิ์ กรุณาเข้าสู่ระบบกลางอีกครั้ง');
         }
-        if (!response.ok) throw new Error(`โหลดรายชื่อไม่สำเร็จ (HTTP ${response.status})`);
+        if (!response.ok) throw new Error(`โหลดรายชื่อไม่สำเร็จ (รหัส ${response.status}) กรุณาลองใหม่`);
         const page = await response.json() as StaffApiPage;
         if (!Array.isArray(page.items)) throw new Error('รูปแบบข้อมูลจาก API ไม่ตรงตามเอกสาร');
         incoming.push(...page.items);
@@ -472,7 +498,7 @@ export default function Home() {
         <td><button className={`day-kind ${day.isWeekend ? 'weekend' : 'weekday'}`} type="button" onClick={() => toggleDayType(day)}>{day.isWeekend ? 'วันหยุด' : 'วันทำการ'}</button></td>
         {WEEKDAY_DUTIES.map((duty) => renderDutyCell(day, duty, !day.isWeekend, data.staff, assignStaff, toggleLock))}
         {renderDutyCell(day, WEEKEND_DUTY, day.isWeekend, data.staff, assignStaff, toggleLock)}
-        <td className="copy-column"><button className="copy-day-button" type="button" aria-label={`คัดลอกข้อความวันที่ ${day.day}`} title="คัดลอกข้อความเวรวันนี้" onClick={() => void copyText(formatDay(day), 'คัดลอกข้อความเวรวันนี้แล้ว')}>↗</button></td>
+        <td className="copy-column"><button className="copy-day-button" type="button" aria-label={`คัดลอกข้อความวันที่ ${day.day}`} title="คัดลอกข้อความเวรวันนี้" onClick={() => void copyText(formatDay(day), 'คัดลอกข้อความเวรวันนี้แล้ว')}><Icon name="copy" /></button></td>
       </tr>
     );
   }
@@ -488,19 +514,23 @@ export default function Home() {
     );
   }
 
+  if (!hydrated) {
+    return <div className="app-shell"><main><LoadingState message="กำลังเตรียมตารางเวร..." /></main></div>;
+  }
+
   return (
     <div className="app-shell">
       <main>
         <section className="page-heading">
-          <div><p className="eyebrow">ITPC · DAILY DUTY</p><h1>จัดตารางเวรประจำเดือน</h1><p className="intro">วางเวรอย่างสมดุล ตรวจวันลา และจัดการเวรได้ในที่เดียว</p></div>
+          <div><p className="eyebrow">ITPC · DAILY DUTY</p><h1>จัดตารางเวรประจำเดือน</h1><p className="intro">ใช้จัดเวรประจำวัน ตรวจวันลา และดูสรุปจำนวนเวรของแต่ละคน</p></div>
           <label className="month-picker"><span>เดือนที่จัดเวร</span><input type="month" value={activeMonth} onChange={(event) => setActiveMonth(event.target.value)} /></label>
         </section>
 
         <section className="summary-grid" aria-label="สรุปตารางเวร">
-          <article className="summary-card"><span className="summary-icon lavender" aria-hidden="true">▦</span><div><span className="summary-label">ช่องเวรทั้งหมด</span><strong>{totalSlots}</strong></div><small>ในเดือนนี้</small></article>
-          <article className="summary-card"><span className="summary-icon mint" aria-hidden="true">✓</span><div><span className="summary-label">จัดแล้ว</span><strong>{assignedCount}</strong></div><small>จาก {totalSlots} ช่องเวร</small></article>
-          <article className="summary-card"><span className="summary-icon peach" aria-hidden="true">○</span><div><span className="summary-label">ยังว่าง</span><strong>{totalSlots - assignedCount}</strong></div><small>ช่องที่ต้องจัดเวร</small></article>
-          <article className="summary-card"><span className="summary-icon blue" aria-hidden="true">♙</span><div><span className="summary-label">บุคลากร</span><strong>{data.staff.length}</strong></div><small>พร้อมจัดเวร</small></article>
+          <article className="summary-card"><span className="summary-icon lavender"><Icon name="calendar" /></span><div><span className="summary-label">ช่องเวรทั้งหมด</span><strong>{totalSlots}</strong></div><small>ในเดือนนี้</small></article>
+          <article className="summary-card"><span className="summary-icon mint"><Icon name="check" /></span><div><span className="summary-label">จัดแล้ว</span><strong>{assignedCount}</strong></div><small>จาก {totalSlots} ช่องเวร</small></article>
+          <article className="summary-card"><span className="summary-icon peach"><Icon name="circle" /></span><div><span className="summary-label">ยังว่าง</span><strong>{totalSlots - assignedCount}</strong></div><small>ช่องที่ต้องจัดเวร</small></article>
+          <article className="summary-card"><span className="summary-icon blue"><Icon name="users" /></span><div><span className="summary-label">บุคลากร</span><strong>{data.staff.length}</strong></div><small>พร้อมจัดเวร</small></article>
         </section>
 
         <section className="workspace">
@@ -509,38 +539,40 @@ export default function Home() {
               {[['schedule', 'ตารางเวร'], ['summary', 'สรุปเวร'], ['staff', 'บุคลากรและวันลา'], ['settings', 'ตั้งค่า']].map(([id, label]) => <button className={`tab ${activeTab === id ? 'is-active' : ''}`} data-tab={id} type="button" key={id} onClick={() => setActiveTab(id)}>{label}</button>)}
             </nav>
             <div className="toolbar-actions">
-              <button className="button button-secondary" type="button" onClick={exportCsv}>ส่งออก Excel (.csv)</button>
-              <button className="button button-secondary" type="button" onClick={copyMonth}>คัดลอกข้อความ</button>
-              <button className="button button-primary" type="button" onClick={autoSchedule}><span aria-hidden="true">✦</span> จัดตารางอัตโนมัติ</button>
+              <button className="button button-secondary" type="button" onClick={exportCsv}><Icon name="download" />ส่งออก Excel (.csv)</button>
+              <button className="button button-secondary" type="button" onClick={copyMonth}><Icon name="copy" />คัดลอกข้อความ</button>
+              <button id="generate-button" className="button button-primary" type="button" onClick={autoSchedule}><Icon name="sparkles" />จัดตารางอัตโนมัติ</button>
             </div>
           </div>
-          {notice && <div className={`notice ${notice.isError ? 'error' : ''}`} role="status">{notice.message}</div>}
+          {notice && <div className={`notice ${notice.isError ? 'error' : ''}`} role={notice.isError ? 'alert' : 'status'}>{notice.message}</div>}
 
           {activeTab === 'schedule' && <section className="tab-panel">
             <div className="panel-heading"><div><h2>ตารางเวร {monthName}</h2><p>เลือกชื่อเพื่อแก้ไขเวร · กดล็อกเพื่อคงรายชื่อไว้เมื่อจัดตารางใหม่</p></div><div className="legend"><span><i className="legend-dot weekday" />วันทำการ</span><span><i className="legend-dot weekend" />วันหยุด</span></div></div>
             <div className="table-wrap">
-              {data.staff.length > 0 ? <table className="duty-table"><thead><tr><th className="date-column">วันที่</th><th>ประเภทวัน</th>{WEEKDAY_DUTIES.map((duty) => <th key={duty.id}>{duty.label}</th>)}<th>เวรประจำวันหยุด <span className="duty-hours">08:30–16:30 น.</span></th><th className="copy-column">ข้อความ</th></tr></thead><tbody>{days.map(renderScheduleDay)}</tbody></table>
-                : <div className="empty-state"><span className="empty-icon" aria-hidden="true">♙</span><h3>เพิ่มรายชื่อบุคลากรก่อนจัดเวร</h3><p>โหลดรายชื่อจากระบบกลาง หรือเพิ่มรายชื่อเองในแท็บบุคลากร</p><button className="button button-primary" type="button" onClick={() => setActiveTab('staff')}>จัดการบุคลากร</button></div>}
+              {loadingStaff && data.staff.length === 0 ? <LoadingState message="กำลังโหลดรายชื่อบุคลากร..." />
+                : data.staff.length > 0 ? <table className="duty-table"><thead><tr><th className="date-column">วันที่</th><th>ประเภทวัน</th>{WEEKDAY_DUTIES.map((duty) => <th key={duty.id}>{duty.label}</th>)}<th>เวรประจำวันหยุด <span className="duty-hours">08:30–16:30 น.</span></th><th className="copy-column">ข้อความ</th></tr></thead><tbody>{days.map(renderScheduleDay)}</tbody></table>
+                : <div className="empty-state"><span className="empty-icon"><Icon name="users" /></span><h3>เพิ่มรายชื่อบุคลากรก่อนจัดเวร</h3><p>โหลดรายชื่อจากระบบกลาง หรือเพิ่มรายชื่อเองในแท็บบุคลากร</p><button className="button button-primary" type="button" onClick={() => setActiveTab('staff')}>จัดการบุคลากร</button></div>}
             </div>
             <p className="table-footnote">วันทำการมี 3 จุดปฏิบัติงาน วันหยุดมี 1 จุด · การจัดอัตโนมัติจะกระจายเวรและข้ามวันลาที่บันทึกไว้ · กดล็อกเพื่อคงชื่อเมื่อจัดใหม่</p>
           </section>}
 
           {activeTab === 'summary' && <section className="tab-panel">
             <div className="panel-heading"><div><h2>สรุปเวรประจำเดือน</h2><p>ตรวจสอบจำนวนเวรของแต่ละคนในเดือนที่เลือก</p></div></div>
-            <div className="table-wrap">{data.staff.length > 0 ? <table className="duty-table summary-table"><thead><tr><th>บุคลากร</th><th>เวรวันทำการ</th><th>เวรวันหยุด</th><th>รวมเวร</th></tr></thead><tbody>{data.staff.map(renderSummary)}</tbody></table> : <div className="empty-state compact"><h3>ยังไม่มีรายชื่อบุคลากร</h3><p>เพิ่มบุคลากรเพื่อดูสรุปเวร</p></div>}</div>
+            <div className="table-wrap">{loadingStaff && data.staff.length === 0 ? <LoadingState message="กำลังโหลดรายชื่อบุคลากร..." /> : data.staff.length > 0 ? <table className="duty-table summary-table"><thead><tr><th>บุคลากร</th><th>เวรวันทำการ</th><th>เวรวันหยุด</th><th>รวมเวร</th></tr></thead><tbody>{data.staff.map(renderSummary)}</tbody></table> : <div className="empty-state compact"><h3>ยังไม่มีรายชื่อบุคลากร</h3><p>เพิ่มบุคลากรเพื่อดูสรุปเวร</p></div>}</div>
           </section>}
 
           {activeTab === 'staff' && <section className="tab-panel">
             <div className="panel-heading staff-heading">
               <div><h2>บุคลากรและวันลา</h2><p>จัดเวรให้รายชื่อที่โหลดจาก API หรือเพิ่มรายชื่อเอง</p></div>
               <div className="staff-actions">
-                <button className="button button-secondary" type="button" onClick={loadStaff} disabled={loadingStaff}>{loadingStaff ? 'กำลังเชื่อมต่อ…' : '↻ โหลดรายชื่อจาก ITPC'}</button>
+                <button className="button button-secondary" type="button" onClick={loadStaff} disabled={loadingStaff}>{loadingStaff ? <span className="loading-spinner" aria-hidden="true" /> : <Icon name="refresh" />}{loadingStaff ? 'กำลังเชื่อมต่อ…' : 'โหลดรายชื่อจาก ITPC'}</button>
                 <button className="button button-secondary" type="button" onClick={() => exportStaffListCsv('support')}>ส่งออกรายชื่อบุคลากร CSV</button>
                 <button className="button button-secondary" type="button" onClick={() => exportStaffListCsv('teacher')}>ส่งออกรายชื่อครู CSV</button>
               </div>
             </div>
-            <form className="add-staff-form" onSubmit={addStaff}><label className="field"><span>ชื่อบุคลากร</span><input value={staffNameInput} onChange={(event) => setStaffNameInput(event.target.value)} maxLength={100} placeholder="ชื่อ - นามสกุล" required /></label><button className="button button-primary" type="submit">+ เพิ่มรายชื่อ</button></form>
-            {data.staff.length > 0
+            <form className="add-staff-form" onSubmit={addStaff}><label className="field"><span>ชื่อบุคลากร</span><input value={staffNameInput} onChange={(event) => setStaffNameInput(event.target.value)} maxLength={100} placeholder="ชื่อ - นามสกุล" required /></label><button className="button button-primary" type="submit"><Icon name="plus" />เพิ่มรายชื่อ</button></form>
+            {loadingStaff && data.staff.length === 0 ? <LoadingState message="กำลังโหลดรายชื่อบุคลากร..." />
+              : data.staff.length > 0
               ? staffGroups.map((group) => (
                 <section className="staff-group" key={group.id}>
                   <div className="staff-group-heading"><h3>{group.label}</h3><span>{group.people.length} คน</span></div>
@@ -561,9 +593,9 @@ export default function Home() {
           {activeTab === 'settings' && <section className="tab-panel">
             <div className="panel-heading"><div><h2>ตั้งค่าตารางเวร</h2><p>กำหนดวันหยุดและจัดการข้อมูลในเบราว์เซอร์นี้</p></div></div>
             <div className="settings-grid">
-              <article className="settings-card"><span className="settings-icon">◷</span><div><h3>วันหยุด / งดเวร</h3><p>วันเสาร์–อาทิตย์ถูกตั้งเป็นวันหยุดอัตโนมัติ สามารถสลับประเภทวันได้จากตาราง</p></div></article>
-              <article className="settings-card"><span className="settings-icon">▤</span><div><h3>ข้อมูลและความเป็นส่วนตัว</h3><p>ตารางและวันลาบันทึกไว้ในเบราว์เซอร์เครื่องนี้เท่านั้น ไม่มีการส่งข้อมูลตารางเวรขึ้นระบบกลาง</p></div></article>
-              <article className="settings-card settings-warning"><span className="settings-icon">↗</span><div><h3>การเชื่อมต่อระบบกลาง</h3><p>รับ token จากระบบกลางที่ <code>/auth</code> ตรวจสอบกับ <code>/v1/me</code> และเก็บใน HttpOnly cookie ก่อนเรียกรายชื่อผ่านเซิร์ฟเวอร์</p><a href={`${API_ORIGIN}/itpc-central-api/docs`} target="_blank" rel="noreferrer">ดูเอกสาร API ↗</a></div></article>
+              <article className="settings-card"><span className="settings-icon"><Icon name="clock" /></span><div><h3>วันหยุด / งดเวร</h3><p>วันเสาร์–อาทิตย์ถูกตั้งเป็นวันหยุดอัตโนมัติ สามารถสลับประเภทวันได้จากตาราง</p></div></article>
+              <article className="settings-card"><span className="settings-icon"><Icon name="database" /></span><div><h3>ข้อมูลและความเป็นส่วนตัว</h3><p>ตารางและวันลาบันทึกไว้ในเบราว์เซอร์เครื่องนี้เท่านั้น ไม่มีการส่งข้อมูลตารางเวรขึ้นระบบกลาง</p></div></article>
+              <article className="settings-card settings-warning"><span className="settings-icon"><Icon name="external" /></span><div><h3>การเชื่อมต่อระบบกลาง</h3><p>รับ token จากระบบกลางที่ <code>/auth</code> ตรวจสอบกับ <code>/v1/me</code> และเก็บใน HttpOnly cookie ก่อนเรียกรายชื่อผ่านเซิร์ฟเวอร์</p><a href={`${API_ORIGIN}/itpc-central-api/docs`} target="_blank" rel="noreferrer">ดูเอกสาร API <Icon name="external" /></a></div></article>
             </div>
           </section>}
         </section>
