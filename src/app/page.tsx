@@ -189,6 +189,16 @@ export default function Home() {
     return Array.from({ length: getDaysInMonth(activeMonth) }, (_, index) => makeDutyDay(activeMonth, index + 1, records[dateKey(year, month, index + 1)]));
   }, [activeMonth, data.months]);
   const staffById = useMemo(() => new Map(data.staff.map((person) => [person.id, person])), [data.staff]);
+  const staffGroups = useMemo(() => {
+    const teachers = data.staff.filter((person) => person.staffType === 'teacher');
+    const support = data.staff.filter((person) => person.staffType === 'support');
+    const other = data.staff.filter((person) => person.staffType !== 'teacher' && person.staffType !== 'support');
+    return [
+      { id: 'teacher', label: 'ครู', people: teachers },
+      { id: 'support', label: 'ฝ่ายสนับสนุน', people: support },
+      ...(other.length ? [{ id: 'other', label: 'อื่น ๆ / ไม่ระบุประเภท', people: other }] : [])
+    ];
+  }, [data.staff]);
   const monthName = useMemo(() => {
     const { year, month } = monthParts(activeMonth);
     return `${MONTHS_TH[month]} ${year + 543}`;
@@ -530,7 +540,21 @@ export default function Home() {
               </div>
             </div>
             <form className="add-staff-form" onSubmit={addStaff}><label className="field"><span>ชื่อบุคลากร</span><input value={staffNameInput} onChange={(event) => setStaffNameInput(event.target.value)} maxLength={100} placeholder="ชื่อ - นามสกุล" required /></label><button className="button button-primary" type="submit">+ เพิ่มรายชื่อ</button></form>
-            <div className="table-wrap">{data.staff.length > 0 ? <table className="duty-table staff-table"><thead><tr><th>บุคลากร</th><th>วันที่ลาในเดือนนี้</th><th>ที่มา</th></tr></thead><tbody>{data.staff.map(renderStaff)}</tbody></table> : <div className="empty-state compact"><h3>ยังไม่มีรายชื่อ</h3><p>โหลดจากระบบกลางหรือเพิ่มรายชื่อด้วยตนเอง</p></div>}</div>
+            {data.staff.length > 0
+              ? staffGroups.map((group) => (
+                <section className="staff-group" key={group.id}>
+                  <div className="staff-group-heading"><h3>{group.label}</h3><span>{group.people.length} คน</span></div>
+                  <div className="table-wrap">
+                    <table className="duty-table staff-table">
+                      <thead><tr><th>บุคลากร</th><th>วันที่ลาในเดือนนี้</th><th>ที่มา</th></tr></thead>
+                      <tbody>{group.people.length
+                        ? group.people.map(renderStaff)
+                        : <tr><td className="staff-empty-cell" colSpan={3}>ไม่มีรายชื่อในกลุ่มนี้</td></tr>}</tbody>
+                    </table>
+                  </div>
+                </section>
+              ))
+              : <div className="table-wrap"><div className="empty-state compact"><h3>ยังไม่มีรายชื่อ</h3><p>โหลดจากระบบกลางหรือเพิ่มรายชื่อด้วยตนเอง</p></div></div>}
             <p className="table-footnote">ใส่วันที่ลาเป็นเลขวันที่ คั่นด้วยจุลภาค เช่น 3, 12, 25 · วันลามีผลเฉพาะเดือนที่เลือก</p>
           </section>}
 
